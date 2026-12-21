@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="Jlcam, studio local de photos, vidéos, animations et métadonnées configurables.">
+  <title>Jlcam — Studio photo & vidéo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Jlcam">
+        <span class="brand-mark">J</span>
+        <span class="brand-name">JL<span>CAM</span></span>
+      </div>
+      <div class="topbar-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="cameraStatus">Caméra hors ligne</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="button button-ghost" id="profileButton" type="button">Profil & signature</button>
+        <button class="button button-ghost" id="reviewButton" type="button">Sélection <span class="count-badge" id="reviewCount">0</span></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="camera-panel">
+        <div class="camera-heading">
+          <div>
+            <p class="eyebrow">STUDIO DE CAPTURE</p>
+            <h1>Votre cadre, vos choix.</h1>
+          </div>
+          <div class="heading-badges">
+            <span class="badge" id="clockBadge">--:--:--</span>
+            <span class="badge" id="locationBadge">Zone non définie</span>
+          </div>
+        </div>
+
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="previewCanvas" width="1280" height="720" aria-label="Aperçu de la capture avec animations et informations"></canvas>
+          <video id="cameraVideo" playsinline muted hidden></video>
+          <div class="canvas-topline">
+            <span class="preview-pill" id="previewPill"><i></i> APERÇU</span>
+            <span class="resolution-pill" id="resolutionPill">1280 × 720</span>
+          </div>
+          <div class="canvas-empty" id="canvasEmpty">
+            <span class="empty-icon">◎</span>
+            <strong>Activez la caméra pour commencer</strong>
+            <span>Les animations et les informations restent modifiables.</span>
+          </div>
+          <div class="recording-pill" id="recordingPill" hidden><i></i><span id="recordingTime">00:00</span></div>
+        </div>
+
+        <div class="capture-dock">
+          <div class="dock-options">
+            <label>Caméra
+              <select id="cameraFacing" data-setting="facingMode">
+                <option value="environment">Arrière</option>
+                <option value="user">Frontale</option>
+              </select>
+            </label>
+            <label>Format
+              <select id="resolution" data-setting="resolution">
+                <option value="1280x720">HD · 1280 × 720</option>
+                <option value="1920x1080">Full HD · 1920 × 1080</option>
+                <option value="640x480">SD · 640 × 480</option>
+                <option value="source">Source caméra</option>
+              </select>
+            </label>
+          </div>
+          <div class="capture-actions">
+            <button class="button button-secondary" id="cameraToggle" type="button">Activer la caméra</button>
+            <button class="button button-photo" id="photoButton" type="button" disabled><span>●</span> Photo</button>
+            <button class="button button-record" id="sessionButton" type="button" disabled><span id="sessionButtonIcon">■</span> <span id="sessionButtonLabel">Démarrer la session</span></button>
+          </div>
+          <div class="dock-options dock-options-right">
+            <label class="check-label"><input type="checkbox" id="continuousPhotos" data-setting="continuousPhotos"> Photos auto</label>
+            <select id="photoInterval" data-setting="photoInterval" aria-label="Intervalle des photos automatiques">
+              <option value="500">0,5 s</option>
+              <option value="1000">1 s</option>
+              <option value="2000">2 s</option>
+              <option value="5000">5 s</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel">
+        <div class="panel-tabs" role="tablist" aria-label="Panneaux de configuration">
+          <button class="panel-tab active" data-tab="overlay" role="tab" type="button">Overlay</button>
+          <button class="panel-tab" data-tab="sky" role="tab" type="button">Ciel</button>
+          <button class="panel-tab" data-tab="location" role="tab" type="button">Zone</button>
+        </div>
+        <div class="panel-body">
+          <section class="tab-panel active" id="tab-overlay" role="tabpanel">
+            <div class="section-heading">
+              <div><p class="eyebrow">PERSONNALISATION</p><h2>Infos à l’image</h2></div>
+              <button class="text-button" id="resetSettings" type="button">Réinitialiser</button>
+            </div>
+            <label class="field"><span>Modèle</span>
+              <select id="layoutPreset" data-setting="layoutPreset">
+                <option value="custom">Personnalisé</option>
+                <option value="minimal">Minimal</option>
+                <option value="report">Report</option>
+                <option value="expedition">Expédition</option>
+                <option value="creator">Créateur</option>
+              </select>
+            </label>
+            <div class="field-grid">
+              <label class="field"><span>Titre</span><input id="metaTitle" data-setting="title" type="text" placeholder="Titre de la capture" maxlength="100"></label>
+              <label class="field"><span>Note</span><input id="metaNote" data-setting="note" type="text" placeholder="Note courte" maxlength="180"></label>
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-row"><span>Heure temps réel</span><input type="checkbox" data-setting="showClock" class="switch-input"></label>
+              <label class="toggle-row"><span>Date</span><input type="checkbox" data-setting="showDate" class="switch-input"></label>
+              <label class="toggle-row"><span>Localisation / GPS</span><input type="checkbox" data-setting="showLocation" class="switch-input"></label>
+              <label class="toggle-row"><span>Météo</span><input type="checkbox" data-setting="showWeather" class="switch-input"></label>
+              <label class="toggle-row"><span>Boussole</span><input type="checkbox" data-setting="showCompass" class="switch-input"></label>
+              <label class="toggle-row"><span>Identité & contact</span><input type="checkbox" data-setting="showIdentity" class="switch-input"></label>
+              <label class="toggle-row"><span>Signature</span><input type="checkbox" data-setting="showSignature" class="switch-input"></label>
+              <label class="toggle-row"><span>Titre & note</span><input type="checkbox" data-setting="showTitleNote" class="switch-input"></label>
+              <label class="toggle-row"><span>Champs libres</span><input type="checkbox" data-setting="showCustom" class="switch-input"></label>
+            </div>
+            <div class="field-grid">
+              <label class="field"><span>Position</span>
+                <select id="overlayPosition" data-setting="overlayPosition">
+                  <option value="top-left">Haut gauche</option>
+                  <option value="top-right">Haut droit</option>
+                  <option value="bottom-left">Bas gauche</option>
+                  <option value="bottom-right">Bas droit</option>
+                </select>
+              </label>
+              <label class="field"><span>Style</span>
+                <select id="overlayTheme" data-setting="overlayTheme">
+                  <option value="glass">Verre fumé</option>
+                  <option value="dark">Noir profond</option>
+                  <option value="light">Clarité</option>
+                  <option value="minimal">Sans cadre</option>
+                </select>
+              </label>
+              <label class="field"><span>Accent</span><input id="accentColor" data-setting="accentColor" type="color"></label>
+              <label class="field"><span>Taille <output id="scaleOutput">100 %</output></span><input id="overlayScale" data-setting="overlayScale" type="range" min="0.65" max="1.5" step="0.05"></label>
+            </div>
+            <div class="field-grid">
+              <label class="field"><span>Format date</span>
+                <select id="dateFormat" data-setting="dateFormat">
+                  <option value="long">Long · 21 décembre 2026</option>
+                  <option value="short">Court · 21/12/2026</option>
+                  <option value="iso">ISO · 2026-12-21</option>
+                  <option value="weekday">Jour · lun. 21 déc.</option>
+                </select>
+              </label>
+              <label class="field"><span>Format heure</span>
+                <select id="timeFormat" data-setting="timeFormat">
+                  <option value="24">24 heures</option>
+                  <option value="12">12 heures</option>
+                  <option value="compact">Compact</option>
+                </select>
+              </label>
+              <label class="field"><span>Coordonnées</span>
+                <select id="coordFormat" data-setting="coordFormat">
+                  <option value="dms">DMS · 48°51′</option>
+                  <option value="decimal">Décimal</option>
+                </select>
+              </label>
+              <label class="field"><span>Cap manuel</span><input id="manualHeading" type="range" min="0" max="360" value="0"><output id="headingOutput">0°</output></label>
+            </div>
+            <div class="inline-action">
+              <button class="button button-secondary" id="enableCompass" type="button">Activer le capteur</button>
+              <span class="help-inline" id="compassStatus">Boussole manuelle</span>
+            </div>
+            <div class="custom-heading"><h3>Champs libres</h3><button class="text-button" id="addCustomField" type="button">+ Ajouter</button></div>
+            <div class="custom-fields" id="customFields"></div>
+          </section>
+
+          <section class="tab-panel" id="tab-sky" role="tabpanel">
+            <div class="section-heading">
+              <div><p class="eyebrow">ATMOSPHÈRE</p><h2>Météo & ciel</h2></div>
+              <button class="text-button" id="refreshWeather" type="button">Actualiser</button>
+            </div>
+            <div class="weather-card" id="weatherCard">
+              <div class="weather-icon" id="weatherIcon">◌</div>
+              <div><strong id="weatherTemp">—°</strong><span id="weatherCondition">Météo non chargée</span></div>
+              <small id="weatherDetails">Définissez une zone pour la météo locale.</small>
+            </div>
+            <label class="field"><span>Source météo</span>
+              <select id="weatherMode" data-setting="weatherMode">
+                <option value="auto">Automatique · Open-Meteo</option>
+                <option value="clear">Forcer · Dégagé</option>
+                <option value="clouds">Forcer · Nuages</option>
+                <option value="rain">Forcer · Pluie</option>
+                <option value="storm">Forcer · Orage</option>
+                <option value="snow">Forcer · Neige</option>
+                <option value="fog">Forcer · Brouillard</option>
+              </select>
+            </label>
+            <label class="switch-row"><span><strong>Effets automatiques</strong><small>Adaptés à la météo, au jour et à la lune</small></span><input type="checkbox" id="effectsAuto" data-setting="effectsAuto" class="switch-input"></label>
+            <div class="toggle-list effect-toggles">
+              <label class="toggle-row"><span>Nuages</span><input type="checkbox" data-setting="effectClouds" class="switch-input"></label>
+              <label class="toggle-row"><span>Pluie</span><input type="checkbox" data-setting="effectRain" class="switch-input"></label>
+              <label class="toggle-row"><span>Neige</span><input type="checkbox" data-setting="effectSnow" class="switch-input"></label>
+              <label class="toggle-row"><span>Brouillard</span><input type="checkbox" data-setting="effectFog" class="switch-input"></label>
+              <label class="toggle-row"><span>Éclairs</span><input type="checkbox" data-setting="effectLightning" class="switch-input"></label>
+              <label class="toggle-row"><span>Étoiles & lune</span><input type="checkbox" data-setting="effectStars" class="switch-input"></label>
+              <label class="toggle-row"><span>Vent</span><input type="checkbox" data-setting="effectWind" class="switch-input"></label>
+              <label class="toggle-row"><span>Arc-en-ciel</span><input type="checkbox" data-setting="effectRainbow" class="switch-input"></label>
+            </div>
+            <p class="help">L’arc-en-ciel peut être activé manuellement lorsqu’il est présent : les APIs météo ne le détectent pas de façon fiable.</p>
+          </section>
+
+          <section class="tab-panel" id="tab-location" role="tabpanel">
+            <div class="section-heading">
+              <div><p class="eyebrow">GÉOLOCALISATION</p><h2>Zone & position</h2></div>
+              <button class="text-button" id="useGeolocation" type="button">Utiliser le GPS</button>
+            </div>
+            <div class="field-grid">
+              <label class="field"><span>Latitude</span><input id="latitude" data-setting="latitude" type="number" step="any" placeholder="48.8566"></label>
+              <label class="field"><span>Longitude</span><input id="longitude" data-setting="longitude" type="number" step="any" placeholder="2.3522"></label>
+            </div>
+            <label class="field"><span>Rayon de la zone (mètres)</span><input id="zoneRadius" data-setting="zoneRadius" type="number" min="1" step="1"></label>
+            <button class="button button-secondary full" id="applyLocation" type="button">Appliquer la zone</button>
+            <button class="button button-primary full" id="openMap" type="button">Designer sur la carte</button>
+            <label class="switch-row"><span><strong>Suivre le GPS</strong><small>Mise à jour de la position</small></span><input type="checkbox" id="trackingLocation" data-setting="trackingLocation" class="switch-input"></label>
+            <div class="location-readout" id="locationReadout">Aucune position enregistrée</div>
+            <p class="help">La zone est le centre de vos infos météo et de vos overlays. Vous pouvez la déplacer ou la redessiner à tout moment.</p>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer"><span>JL CAM / STUDIO LOCAL</span><span>Vos captures ne sont pas envoyées à un serveur.</span></footer>
+  </div>
+
+  <div class="modal" id="profileModal" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="modal-card">
+      <div class="modal-header"><div><p class="eyebrow">IDENTITÉ</p><h2 id="profileTitle">Profil & signature</h2></div><button class="icon-button" data-close="profileModal" type="button" aria-label="Fermer">×</button></div>
+      <div class="modal-body">
+        <div class="field-grid">
+          <label class="field"><span>Nom complet</span><input id="personName" data-setting="personName" type="text" autocomplete="name" placeholder="Nom de la personne"></label>
+          <label class="field"><span>Téléphone(s)</span><input id="personPhones" data-setting="personPhones" type="text" autocomplete="tel" placeholder="+33 6 00 00 00 00"></label>
+        </div>
+        <label class="field"><span>Email</span><input id="personEmail" data-setting="personEmail" type="email" autocomplete="email" placeholder="nom@exemple.com"></label>
+        <label class="field"><span>Type de signature</span>
+          <select id="signatureMode" data-setting="signatureMode">
+            <option value="none">Aucune</option>
+            <option value="draw">Dessiner</option>
+            <option value="initials">Initiales</option>
+            <option value="typed">Police manuscrite</option>
+          </select>
+        </label>
+        <div class="inline-action"><button class="button button-secondary" id="importSignature" type="button">Importer / scanner une signature</button><input id="signatureFile" type="file" accept="image/*" capture="environment" hidden></div>
+        <div id="signatureDrawArea">
+          <div class="signature-pad-wrap"><canvas id="signaturePad" width="600" height="180" aria-label="Zone de signature"></canvas><span>Dessinez ici avec le doigt ou la souris</span></div>
+          <div class="inline-action"><button class="button button-secondary" id="clearSignature" type="button">Effacer</button><button class="button button-primary" id="saveSignature" type="button">Enregistrer la signature</button></div>
+        </div>
+        <div class="field-grid" id="typedSignatureFields">
+          <label class="field"><span>Texte / initiales</span><input id="signatureText" data-setting="signatureText" type="text" placeholder="Initiales ou autographe"></label>
+          <label class="field"><span>Police</span>
+            <select id="signatureFont" data-setting="signatureFont">
+              <option value="cursive">Manuscrite</option>
+              <option value="serif">Serif</option>
+              <option value="monospace">Mono</option>
+              <option value="sans-serif">Sans serif</option>
+            </select>
+          </label>
+        </div>
+        <p class="help">Le profil et la signature sont enregistrés uniquement dans ce navigateur. Pensez à les effacer sur un appareil partagé.</p>
+      </div>
+      <div class="modal-footer"><button class="button button-primary" data-close="profileModal" type="button">Terminé</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="mapModal" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header"><div><p class="eyebrow">CARTE INTERACTIVE</p><h2 id="mapTitle">Designer la zone</h2></div><button class="icon-button" data-close="mapModal" type="button" aria-label="Fermer">×</button></div>
+      <div class="modal-body">
+        <p class="help">Cliquez sur la carte pour placer le centre, déplacez le marqueur et ajustez le rayon.</p>
+        <div id="mapContainer" class="map-container"></div>
+        <div id="mapStatus" class="map-status">Chargement de la carte…</div>
+        <div class="field-grid map-fields">
+          <label class="field"><span>Latitude</span><input id="mapLat" type="number" step="any"></label>
+          <label class="field"><span>Longitude</span><input id="mapLng" type="number" step="any"></label>
+          <label class="field"><span>Rayon (m)</span><input id="mapRadius" type="number" min="1" step="1"></label>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="button button-secondary" id="mapUseGeolocation" type="button">Utiliser mon GPS</button><button class="button button-primary" id="applyMapZone" type="button">Utiliser cette zone</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="reviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header"><div><p class="eyebrow">VOTRE CONTRÔLE</p><h2 id="reviewTitle">Conserver ce que vous voulez</h2></div><button class="icon-button" data-close="reviewModal" type="button" aria-label="Fermer">×</button></div>
+      <div class="modal-body">
+        <p class="help">Cochez les photos et la vidéo à conserver. Les éléments non sélectionnés restent supprimables, rien n’est exporté sans votre action.</p>
+        <div class="review-grid" id="reviewGrid"></div>
+      </div>
+      <div class="modal-footer review-footer">
+        <div class="review-selection-actions"><button class="text-button" id="selectAll" type="button">Tout sélectionner</button><button class="text-button" id="selectNone" type="button">Aucun</button><button class="text-button danger" id="deleteUnselected" type="button">Supprimer les non sélectionnés</button><button class="text-button danger" id="clearReview" type="button">Vider</button></div>
+        <div class="review-export-actions"><button class="button button-secondary" id="exportReport" type="button">Rapport JSON</button><button class="button button-primary" id="exportSelected" type="button">Exporter la sélection</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
